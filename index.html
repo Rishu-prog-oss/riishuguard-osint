@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>RiishuGuard OSINT — Scam &amp; Phishing Report Builder</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #050811;
+      --card: rgba(12, 18, 34, 0.78);
+      --border: rgba(0, 240, 255, 0.22);
+      --cyan: #00f0ff;
+      --purple: #9d4edd;
+      --danger: #ff3b5c;
+      --warn: #ffb703;
+      --safe: #00e676;
+      --text: #eaf4ff;
+      --muted: #8ea4c8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    header {
+      text-align: center;
+      padding: 18px 10px 22px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      font-size: 11px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(0, 240, 255, 0.07);
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(1.7rem, 5vw, 2.5rem);
+      font-weight: 800;
+      background: linear-gradient(90deg, #ffffff, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 12px;
+      letter-spacing: 0.4px;
+    }
+
+    .platforms {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 600px) {
+      .platforms { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .plat-btn {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      padding: 11px 10px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .plat-btn:hover { border-color: var(--cyan); }
+    .plat-btn.active {
+      background: rgba(0, 240, 255, 0.14);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.22);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(5, 9, 20, 0.85);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--cyan);
+    }
+    textarea { min-height: 82px; resize: vertical; }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 14px;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #030712;
+      background: linear-gradient(90deg, var(--cyan), #4cc9f0);
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.28);
+      transition: transform 0.15s ease;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .risk-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .risk-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .risk-low { background: rgba(0, 230, 118, 0.15); color: var(--safe); border: 1px solid var(--safe); }
+    .risk-med { background: rgba(255, 183, 3, 0.15); color: var(--warn); border: 1px solid var(--warn); }
+    .risk-high { background: rgba(255, 59, 92, 0.15); color: var(--danger); border: 1px solid var(--danger); }
+
+    .meter {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.5s ease;
+    }
+
+    .flags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+    .flag-tag {
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text);
+    }
+
+    pre {
+      background: rgba(3, 6, 15, 0.92);
+      border: 1px solid rgba(0, 240, 255, 0.18);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 0.82rem;
+      color: #d8eeff;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 360px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .btn-sec {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(0, 240, 255, 0.08);
+      color: var(--cyan);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-sec:hover { background: rgba(0, 240, 255, 0.18); }
+
+    .hidden { display: none; }
+
+    footer {
+      text-align: center;
+      margin-top: 26px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    footer strong { color: var(--cyan); }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+
+  <div class="container">
+    <header>
+      <div class="badge">Defensive OSINT &amp; Evidence Suite</div>
+      <h1>RiishuGuard OSINT</h1>
+      <p>Turn suspicious links, fake profiles, and scam numbers into structured, ready-to-submit cybercrime &amp; platform evidence reports in seconds.</p>
+    </header>
+
+    <div class="card">
+      <div class="section-title">1. Select Platform</div>
+      <div class="platforms" id="platformGroup">
+        <button type="button" class="plat-btn active" data-platform="Instagram">Instagram</button>
+        <button type="button" class="plat-btn" data-platform="WhatsApp">WhatsApp</button>
+        <button type="button" class="plat-btn" data-platform="Facebook">Facebook</button>
+        <button type="button" class="plat-btn" data-platform="Website / Phishing">Website / Link</button>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="target">Suspect URL / Profile / Phone Number *</label>
+          <input id="target" type="text" placeholder="e.g., https://fake-login.xyz or @fake_id or +91..." />
+        </div>
+        <div>
+          <label for="issueType">Violation Category</label>
+          <select id="issueType">
+            <option value="Impersonation / Fake Account">Impersonation / Fake Account</option>
+            <option value="Financial Scam / UPI Fraud">Financial Scam / UPI Fraud</option>
+            <option value="Phishing / Malicious Link">Phishing / Malicious Link</option>
+            <option value="Account Hacking / Hijacking">Account Hacking / Hijacking</option>
+            <option value="Harassment / Blackmail">Harassment / Blackmail</option>
+          </select>
+        </div>
+        <div>
+          <label for="reporter">Your Name / Reporter Alias</label>
+          <input id="reporter" type="text" placeholder="Optional (e.g., Riishu Thakur)" />
+        </div>
+        <div>
+          <label for="evidence">Evidence Reference (Screenshots / Txn ID)</label>
+          <input id="evidence" type="text" placeholder="e.g., 3 chat screenshots, UPI Ref #1234" />
+        </div>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <label for="notes">Incident Details / Additional Context</label>
+        <textarea id="notes" placeholder="Describe what happened, when contact started, and any demands made..."></textarea>
+      </div>
+
+      <button class="btn-primary" id="generateBtn">Analyze &amp; Generate Evidence Report</button>
+    </div>
+
+    <div class="card hidden" id="resultCard">
+      <div class="risk-header">
+        <div class="section-title" style="margin-bottom:0;">2. Risk Analysis &amp; Generated Report</div>
+        <span class="risk-pill" id="riskPill">LOW RISK</span>
+      </div>
+      <div class="meter"><div class="meter-fill" id="meterFill"></div></div>
+      <div class="flags" id="flagsBox"></div>
+      <pre id="reportOutput"></pre>
+      <div class="actions">
+        <button class="btn-sec" id="copyBtn">Copy Draft</button>
+        <button class="btn-sec" id="mdBtn">Export .MD</button>
+        <button class="btn-sec" id="jsonBtn">Export .JSON</button>
+      </div>
+    </div>
+
+    <footer>
+      <strong>All rights reserved by Riishu Thakur 2026</strong><br />
+      For defensive OSINT, incident documentation, and lawful cybercrime reporting only.
+    </footer>
+  </div>
+
+  <script>
+    (function init3D() {
+      const canvas = document.getElementById('bg-canvas');
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.z = 5.2;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      const globeGeo = new THREE.IcosahedronGeometry(2.1, 2);
+      const globeMat = new THREE.MeshBasicMaterial({
+        color: 0x00f0ff,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.16
+      });
+      const globe = new THREE.Mesh(globeGeo, globeMat);
+      scene.add(globe);
+
+      const pCount = 260;
+      const pPos = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount; i++) {
+        const r = 3.0 + Math.random() * 2.2;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos((Math.random() * 2) - 1);
+        pPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        pPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+        pPos[i * 3 + 2] = r * Math.cos(phi);
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      const pMat = new THREE.PointsMaterial({ color: 0x9d4edd, size: 0.045, transparent: true, opacity: 0.65 });
+      const points = new THREE.Points(pGeo, pMat);
+      scene.add(points);
+
+      function animate() {
+        requestAnimationFrame(animate);
+        globe.rotation.y += 0.0022;
+        globe.rotation.x += 0.0008;
+        points.rotation.y -= 0.0012;
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    })();
+
+    let selectedPlatform = 'Instagram';
+    let lastReportData = null;
+
+    document.querySelectorAll('.plat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.plat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedPlatform = btn.dataset.platform;
+      });
+    });
+
+    function analyzeTarget(target, issue, notes) {
+      let score = 20;
+      const flags = [];
+      const lower = (target + ' ' + notes).toLowerCase();
+
+      if (target.startsWith('http://')) { score += 25; flags.push('Unencrypted HTTP link'); }
+      if (/\.(xyz|top|click|zip|tk|ml|gq|cfd|buzz|rest)/i.test(target)) { score += 25; flags.push('High-risk TLD detected'); }
+      if (/(bit\.ly|tinyurl|t\.co|rb\.gy|shorturl)/i.test(target)) { score += 18; flags.push('URL shortener (hides destination)'); }
+      if (/(login|verify|free|gift|kyc|refund|otp|upi|winner|job|invest|crypto)/i.test(lower)) { score += 20; flags.push('Phishing/scam keywords'); }
+      if (/(\d{1,3}\.){3}\d{1,3}/.test(target)) { score += 25; flags.push('Direct IP address URL'); }
+      if (issue.includes('Financial') || issue.includes('Phishing') || issue.includes('Hacking')) { score += 15; flags.push('High-severity category'); }
+      if (flags.length === 0) { flags.push('Manual verification recommended'); }
+
+      score = Math.min(score, 98);
+      let level = 'LOW';
+      let cls = 'risk-low';
+      let color = '#00e676';
+      if (score >= 65) { level = 'HIGH'; cls = 'risk-high'; color = '#ff3b5c'; }
+      else if (score >= 40) { level = 'MEDIUM'; cls = 'risk-med'; color = '#ffb703'; }
+
+      return { score, level, cls, color, flags };
+    }
+
+    function getPortalGuidance(platform) {
+      if (platform === 'Instagram') return 'Instagram App -> Report Profile / Help Center (Impersonation) + cybercrime.gov.in';
+      if (platform === 'Facebook') return 'Facebook Report Profile + Meta Abuse Desk + cybercrime.gov.in';
+      if (platform === 'WhatsApp') return 'WhatsApp In-App Report + support@whatsapp.com + sancharsaathi.gov.in (Chakshu) / cybercrime.gov.in';
+      return 'cybercrime.gov.in + Domain Registrar Abuse Email + Google Safe Browsing Report';
+    }
+
+    document.getElementById('generateBtn').addEventListener('click', () => {
+      const target = document.getElementById('target').value.trim();
+      if (!target) { alert('Please enter a suspicious URL, profile, or phone number.'); return; }
+
+      const issue = document.getElementById('issueType').value;
+      const reporter = document.getElementById('reporter').value.trim() || 'Authorized Reporter';
+      const evidence = document.getElementById('evidence').value.trim() || 'Screenshots / chat logs attached separately';
+      const notes = document.getElementById('notes').value.trim() || 'Suspicious activity observed; requesting immediate review and action.';
+
+      const now = new Date();
+      const istTime = now.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'medium' }) + ' IST';
+      const caseId = 'RG-' + now.getFullYear() + '-' + Math.floor(100000 + Math.random() * 900000);
+      const analysis = analyzeTarget(target, issue, notes);
+      const portal = getPortalGuidance(selectedPlatform);
+
+      const reportText = [
+        `=== RIISHUGUARD OSINT — INCIDENT EVIDENCE REPORT ===`,
+        `Case ID         : ${caseId}`,
+        `Timestamp       : ${istTime}`,
+        `Platform        : ${selectedPlatform}`,
+        `Target Entity   : ${target}`,
+        `Category        : ${issue}`,
+        `Risk Assessment : ${analysis.level} (${analysis.score}/100)`,
+        `Detected Flags  : ${analysis.flags.join(', ')}`,
+        `Evidence Ref    : ${evidence}`,
+        `Reported By     : ${reporter}`,
+        ``,
+        `--- SUMMARY OF INCIDENT ---`,
+        notes,
+        ``,
+        `--- RECOMMENDED SUBMISSION CHANNELS ---`,
+        portal,
+        ``,
+        `Generated by RiishuGuard OSINT`,
+        `All rights reserved by Riishu Thakur 2026`
+      ].join('\n');
+
+      lastReportData = { caseId, istTime, platform: selectedPlatform, target, issue, analysis, evidence, reporter, notes, portal, reportText, copyright: 'All rights reserved by Riishu Thakur 2026' };
+
+      const pill = document.getElementById('riskPill');
+      pill.textContent = `${analysis.level} RISK (${analysis.score}%)`;
+      pill.className = `risk-pill ${analysis.cls}`;
+
+      const fill = document.getElementById('meterFill');
+      fill.style.width = `${analysis.score}%`;
+      fill.style.background = analysis.color;
+
+      const flagsBox = document.getElementById('flagsBox');
+      flagsBox.innerHTML = analysis.flags.map(f => `<span class="flag-tag">${f}</span>`).join('');
+
+      document.getElementById('reportOutput').textContent = reportText;
+      document.getElementById('resultCard').classList.remove('hidden');
+      document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    function downloadFile(filename, content, type) {
+      const blob = new Blob([content], { type });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    document.getElementById('copyBtn').addEventListener('click', () => {
+      if (!lastReportData) return;
+      navigator.clipboard.writeText(lastReportData.reportText);
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy Draft', 1600);
+    });
+
+    document.getElementById('mdBtn').addEventListener('click', () => {
+      if (!lastReportData) return;
+      const md = `# RiishuGuard OSINT Report (${lastReportData.caseId})\n\n\`\`\`text\n${lastReportData.reportText}\n\`\`\`\n`;
+      downloadFile(`${lastReportData.caseId}.md`, md, 'text/markdown');
+    });
+
+    document.getElementById('jsonBtn').addEventListener('click', () => {
+      if (!lastReportData) return;
+      downloadFile(`${lastReportData.caseId}.json`, JSON.stringify(lastReportData, null, 2), 'application/json');
+    });
+  </script>
+</body>
+</html>
